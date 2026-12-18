@@ -12,11 +12,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install prebuilt XcodeGen
+        run: |
+          curl -fL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp/xg
+          chmod +x /tmp/xg/xcodegen/bin/xcodegen
+          /tmp/xg/xcodegen/bin/xcodegen --version
 
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: /tmp/xg/xcodegen/bin/xcodegen generate
 
       - name: Build unsigned arm64 Release app
         run: |
