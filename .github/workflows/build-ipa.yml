@@ -1,0 +1,50 @@
+name: Build Unsigned OsakaShare IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned arm64 Release app
+        run: |
+          xcodebuild \
+            -project OsakaShare.xcodeproj \
+            -scheme OsakaShare \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package OsakaShare.ipa
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/OsakaShare.app"
+          test -d "$APP_PATH"
+          rm -rf dist Payload
+          mkdir -p Payload dist
+          cp -R "$APP_PATH" Payload/
+          zip -qry dist/OsakaShare.ipa Payload
+          ls -lh dist/OsakaShare.ipa
+
+      - name: Upload OsakaShare.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OsakaShare-unsigned-ipa
+          path: dist/OsakaShare.ipa
+          retention-days: 30
